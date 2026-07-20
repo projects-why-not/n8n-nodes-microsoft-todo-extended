@@ -13,7 +13,11 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/projects-why-not/n8n-ms-todo-extended.git"
+        "url": "https://github.com/projects-why-not/n8n-nodes-microsoft-todo-extended.git"
+    },
+    "publishConfig": {
+        "access": "public",
+        "provenance": true
     },
     "scripts": {
         "build": "n8n-node build",
