@@ -1,9 +1,9 @@
 {
     "name": "n8n-nodes-microsoft-todo-extended",
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "Extended Microsoft To Do community node for n8n with task status and due date filters",
     "license": "MIT",
-    "homepage": "https://github.com/projects-why-not/n8n-ms-todo-extended",
+    "homepage": "https://github.com/projects-why-not/n8n-nodes-microsoft-todo-extended#readme",
     "keywords": [
         "n8n-community-node-package"
     ],
@@ -13,7 +13,7 @@
     },
     "repository": {
         "type": "git",
-        "url": "https://github.com/projects-why-not/n8n-nodes-microsoft-todo-extended.git"
+        "url": "git+https://github.com/projects-why-not/n8n-nodes-microsoft-todo-extended.git"
     },
     "publishConfig": {
         "access": "public",
@@ -25,7 +25,7 @@
         "dev": "n8n-node dev",
         "lint": "n8n-node lint",
         "lint:fix": "n8n-node lint --fix",
-		"test": "npm run build && node --test test/*.test.mjs",
+        "test": "npm run build && node --test test/*.test.mjs",
         "release": "n8n-node release",
         "prepublishOnly": "n8n-node prerelease"
     },
