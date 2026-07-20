@@ -1,6 +1,6 @@
 {
     "name": "n8n-nodes-microsoft-todo-extended",
-    "version": "0.1.2",
+    "version": "0.1.3",
     "description": "Extended Microsoft To Do community node for n8n with task status and due date filters",
     "license": "MIT",
     "homepage": "https://github.com/projects-why-not/n8n-nodes-microsoft-todo-extended#readme",
