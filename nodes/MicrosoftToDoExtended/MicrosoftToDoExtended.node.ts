@@ -11,6 +11,7 @@ import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
 	buildTaskFilter,
+	getTasksFromAllLists,
 	microsoftApiRequest,
 	microsoftApiRequestAllItems,
 	toGraphDateTime,
@@ -285,7 +286,7 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/todotasklist-list-tasks?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'getAll') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const listScope = this.getNodeParameter('listScope', i, 'single') as string;
 						const returnAll = this.getNodeParameter('returnAll', i);
 						const filters = this.getNodeParameter('filters', i) as IDataObject;
 						const filter = buildTaskFilter(filters, this.getNode(), i);
@@ -294,7 +295,13 @@ export class MicrosoftToDoExtended implements INodeType {
 							qs.$filter = filter;
 						}
 
-						if (returnAll) {
+						if (listScope === 'all') {
+							const limit = returnAll
+								? undefined
+								: (this.getNodeParameter('limit', i) as number);
+							responseData = await getTasksFromAllLists.call(this, i, qs, limit);
+						} else if (returnAll) {
+							const taskListId = this.getNodeParameter('taskListId', i) as string;
 							responseData = await microsoftApiRequestAllItems.call(
 								this,
 								'value',
@@ -305,6 +312,7 @@ export class MicrosoftToDoExtended implements INodeType {
 								qs,
 							);
 						} else {
+							const taskListId = this.getNodeParameter('taskListId', i) as string;
 							qs.$top = this.getNodeParameter('limit', i);
 							responseData = await microsoftApiRequest.call(
 								this,

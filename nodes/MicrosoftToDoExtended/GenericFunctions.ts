@@ -142,3 +142,49 @@ export async function microsoftApiRequestAllItems(
 
 	return returnData;
 }
+
+export async function getTasksFromAllLists(
+	this: IExecuteFunctions,
+	itemIndex: number,
+	query: IDataObject = {},
+	limit?: number,
+): Promise<IDataObject[]> {
+	const lists = await microsoftApiRequestAllItems.call(
+		this,
+		'value',
+		'GET',
+		'/todo/lists',
+		itemIndex,
+	);
+	const tasks: IDataObject[] = [];
+
+	for (const list of lists) {
+		if (typeof list.id !== 'string' || list.id === '') {
+			continue;
+		}
+
+		const listTasks = await microsoftApiRequestAllItems.call(
+			this,
+			'value',
+			'GET',
+			`/todo/lists/${encodeURIComponent(list.id)}/tasks`,
+			itemIndex,
+			undefined,
+			{ ...query },
+		);
+
+		for (const task of listTasks) {
+			tasks.push({
+				...task,
+				taskListId: list.id,
+				taskListName: typeof list.displayName === 'string' ? list.displayName : '',
+			});
+		}
+
+		if (limit !== undefined && tasks.length >= limit) {
+			return tasks.slice(0, limit);
+		}
+	}
+
+	return tasks;
+}

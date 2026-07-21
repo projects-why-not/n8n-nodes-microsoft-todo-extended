@@ -178,7 +178,7 @@ export const taskFields: INodeProperties[] = [
 		},
 		displayOptions: {
 			show: {
-				operation: ['delete', 'get', 'getAll', 'update'],
+				operation: ['delete', 'get', 'update'],
 				resource: ['task'],
 			},
 		},
@@ -204,6 +204,48 @@ export const taskFields: INodeProperties[] = [
 	/* -------------------------------------------------------------------------- */
 	/*                                 task:getAll                            */
 	/* -------------------------------------------------------------------------- */
+	{
+		displayName: 'List Scope',
+		name: 'listScope',
+		type: 'options',
+		options: [
+			{
+				name: 'All Lists',
+				value: 'all',
+			},
+			{
+				name: 'Specific List',
+				value: 'single',
+			},
+		],
+		default: 'single',
+		displayOptions: {
+			show: {
+				resource: ['task'],
+				operation: ['getAll'],
+			},
+		},
+		description: 'Whether to get tasks from one list or every Microsoft To Do list',
+	},
+	{
+		displayName: 'List Name or ID',
+		name: 'taskListId',
+		type: 'options',
+		typeOptions: {
+			loadOptionsMethod: 'getTaskLists',
+		},
+		displayOptions: {
+			show: {
+				resource: ['task'],
+				operation: ['getAll'],
+				listScope: ['single'],
+			},
+		},
+		required: true,
+		default: '',
+		description:
+			'The identifier of the list, unique in the user\'s mailbox. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
+	},
 	{
 		displayName: 'Return All',
 		name: 'returnAll',
