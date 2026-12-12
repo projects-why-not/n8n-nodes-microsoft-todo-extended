@@ -3,7 +3,7 @@ import type {
 	IDataObject,
 	ILoadOptionsFunctions,
 	INodeExecutionData,
-	INodePropertyOptions,
+	INodeListSearchResult,
 	INodeType,
 	INodeTypeDescription,
 } from 'n8n-workflow';
@@ -11,6 +11,7 @@ import { NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import {
 	buildTaskFilter,
+	getTaskListPath,
 	getTasksFromAllLists,
 	microsoftApiRequest,
 	microsoftApiRequestAllItems,
@@ -76,12 +77,11 @@ export class MicrosoftToDoExtended implements INodeType {
 	};
 
 	methods = {
-		loadOptions: {
-			// Get all the team's channels to display them to user so that they can
-			// select them easily
-			async getTaskLists(this: ILoadOptionsFunctions): Promise<INodePropertyOptions[]> {
-				const returnData: INodePropertyOptions[] = [];
-				// loadOptions context: 0 is the transport's fallback read, not an item index.
+		listSearch: {
+			async searchTaskLists(
+				this: ILoadOptionsFunctions,
+				filter = '',
+			): Promise<INodeListSearchResult> {
 				const lists = await microsoftApiRequestAllItems.call(
 					this,
 					'value',
@@ -89,13 +89,13 @@ export class MicrosoftToDoExtended implements INodeType {
 					'/todo/lists',
 					0,
 				);
-				for (const list of lists) {
-					returnData.push({
-						name: list.displayName as string,
-						value: list.id as string,
-					});
-				}
-				return returnData;
+				const search = filter.trim().toLowerCase();
+				const results = lists.flatMap(({ id, displayName }) => {
+					if (typeof id !== 'string' || !id || typeof displayName !== 'string') return [];
+					if (!displayName.toLowerCase().includes(search)) return [];
+					return [{ name: displayName, value: id }];
+				});
+				return { results };
 			},
 		},
 	};
@@ -113,7 +113,7 @@ export class MicrosoftToDoExtended implements INodeType {
 				if (resource === 'linkedResource') {
 					// https://docs.microsoft.com/en-us/graph/api/todotask-post-linkedresources?view=graph-rest-1.0&tabs=http
 					if (operation === 'create') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 						const body: IDataObject = {
 							applicationName: this.getNodeParameter('applicationName', i) as string,
@@ -124,7 +124,7 @@ export class MicrosoftToDoExtended implements INodeType {
 						responseData = await microsoftApiRequest.call(
 							this,
 							'POST',
-							`/todo/lists/${taskListId}/tasks/${taskId}/linkedResources`,
+							`${taskListPath}/tasks/${taskId}/linkedResources`,
 							i,
 							body,
 							qs,
@@ -132,14 +132,14 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/linkedresource-delete?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'delete') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 						const linkedResourceId = this.getNodeParameter('linkedResourceId', i) as string;
 
 						responseData = await microsoftApiRequest.call(
 							this,
 							'DELETE',
-							`/todo/lists/${taskListId}/tasks/${taskId}/linkedResources/${linkedResourceId}`,
+							`${taskListPath}/tasks/${taskId}/linkedResources/${linkedResourceId}`,
 							i,
 							undefined,
 							qs,
@@ -148,14 +148,14 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/linkedresource-get?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'get') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 						const linkedResourceId = this.getNodeParameter('linkedResourceId', i) as string;
 
 						responseData = await microsoftApiRequest.call(
 							this,
 							'GET',
-							`/todo/lists/${taskListId}/tasks/${taskId}/linkedResources/${linkedResourceId}`,
+							`${taskListPath}/tasks/${taskId}/linkedResources/${linkedResourceId}`,
 							i,
 							undefined,
 							qs,
@@ -163,7 +163,7 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/todotask-list-linkedresources?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'getAll') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 						const returnAll = this.getNodeParameter('returnAll', i);
 
@@ -172,7 +172,7 @@ export class MicrosoftToDoExtended implements INodeType {
 								this,
 								'value',
 								'GET',
-								`/todo/lists/${taskListId}/tasks/${taskId}/linkedResources`,
+								`${taskListPath}/tasks/${taskId}/linkedResources`,
 								i,
 								undefined,
 								qs,
@@ -182,7 +182,7 @@ export class MicrosoftToDoExtended implements INodeType {
 							responseData = await microsoftApiRequest.call(
 								this,
 								'GET',
-								`/todo/lists/${taskListId}/tasks/${taskId}/linkedResources`,
+								`${taskListPath}/tasks/${taskId}/linkedResources`,
 								i,
 								undefined,
 								qs,
@@ -192,7 +192,7 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/linkedresource-update?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'update') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 						const linkedResourceId = this.getNodeParameter('linkedResourceId', i) as string;
 
@@ -203,7 +203,7 @@ export class MicrosoftToDoExtended implements INodeType {
 						responseData = await microsoftApiRequest.call(
 							this,
 							'PATCH',
-							`/todo/lists/${taskListId}/tasks/${taskId}/linkedResources/${linkedResourceId}`,
+							`${taskListPath}/tasks/${taskId}/linkedResources/${linkedResourceId}`,
 							i,
 							body,
 							qs,
@@ -218,7 +218,7 @@ export class MicrosoftToDoExtended implements INodeType {
 				} else if (resource === 'task') {
 					// https://docs.microsoft.com/en-us/graph/api/todotasklist-post-tasks?view=graph-rest-1.0&tabs=http
 					if (operation === 'create') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const body: IDataObject = {
 							title: this.getNodeParameter('title', i) as string,
 							...this.getNodeParameter('additionalFields', i),
@@ -249,7 +249,7 @@ export class MicrosoftToDoExtended implements INodeType {
 						responseData = await microsoftApiRequest.call(
 							this,
 							'POST',
-							`/todo/lists/${taskListId}/tasks`,
+							`${taskListPath}/tasks`,
 							i,
 							body,
 							qs,
@@ -257,13 +257,13 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/todotask-delete?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'delete') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 
 						responseData = await microsoftApiRequest.call(
 							this,
 							'DELETE',
-							`/todo/lists/${taskListId}/tasks/${taskId}`,
+							`${taskListPath}/tasks/${taskId}`,
 							i,
 							undefined,
 							qs,
@@ -272,13 +272,13 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/todotask-get?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'get') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 
 						responseData = await microsoftApiRequest.call(
 							this,
 							'GET',
-							`/todo/lists/${taskListId}/tasks/${taskId}`,
+							`${taskListPath}/tasks/${taskId}`,
 							i,
 							undefined,
 							qs,
@@ -301,23 +301,23 @@ export class MicrosoftToDoExtended implements INodeType {
 								: (this.getNodeParameter('limit', i) as number);
 							responseData = await getTasksFromAllLists.call(this, i, qs, limit);
 						} else if (returnAll) {
-							const taskListId = this.getNodeParameter('taskListId', i) as string;
+							const taskListPath = await getTaskListPath.call(this, i);
 							responseData = await microsoftApiRequestAllItems.call(
 								this,
 								'value',
 								'GET',
-								`/todo/lists/${taskListId}/tasks/`,
+								`${taskListPath}/tasks/`,
 								i,
 								undefined,
 								qs,
 							);
 						} else {
-							const taskListId = this.getNodeParameter('taskListId', i) as string;
+							const taskListPath = await getTaskListPath.call(this, i);
 							qs.$top = this.getNodeParameter('limit', i);
 							responseData = await microsoftApiRequest.call(
 								this,
 								'GET',
-								`/todo/lists/${taskListId}/tasks/`,
+								`${taskListPath}/tasks/`,
 								i,
 								undefined,
 								qs,
@@ -327,7 +327,7 @@ export class MicrosoftToDoExtended implements INodeType {
 
 						// https://docs.microsoft.com/en-us/graph/api/todotask-update?view=graph-rest-1.0&tabs=http
 					} else if (operation === 'update') {
-						const taskListId = this.getNodeParameter('taskListId', i) as string;
+						const taskListPath = await getTaskListPath.call(this, i);
 						const taskId = this.getNodeParameter('taskId', i) as string;
 						const body: IDataObject = {
 							...this.getNodeParameter('updateFields', i),
@@ -360,7 +360,7 @@ export class MicrosoftToDoExtended implements INodeType {
 						responseData = await microsoftApiRequest.call(
 							this,
 							'PATCH',
-							`/todo/lists/${taskListId}/tasks/${taskId}`,
+							`${taskListPath}/tasks/${taskId}`,
 							i,
 							body,
 							qs,

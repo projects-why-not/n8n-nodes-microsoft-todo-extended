@@ -1,5 +1,7 @@
 import type { INodeProperties } from 'n8n-workflow';
 
+import { taskListSelector } from './TaskListDescription';
+
 export const taskOperations: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -47,22 +49,13 @@ export const taskFields: INodeProperties[] = [
 	/*                                 task:create                                */
 	/* -------------------------------------------------------------------------- */
 	{
-		displayName: 'List Name or ID',
-		name: 'taskListId',
-		type: 'options',
-		typeOptions: {
-			loadOptionsMethod: 'getTaskLists',
-		},
+		...taskListSelector,
 		displayOptions: {
 			show: {
 				operation: ['create'],
 				resource: ['task'],
 			},
 		},
-		required: true,
-		default: '',
-		description:
-			'The identifier of the list, unique in the user\'s mailbox. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 	},
 	{
 		displayName: 'Subject',
@@ -170,22 +163,13 @@ export const taskFields: INodeProperties[] = [
 	/*                                 task:get/delete/update/getAll              */
 	/* -------------------------------------------------------------------------- */
 	{
-		displayName: 'List Name or ID',
-		name: 'taskListId',
-		type: 'options',
-		typeOptions: {
-			loadOptionsMethod: 'getTaskLists',
-		},
+		...taskListSelector,
 		displayOptions: {
 			show: {
 				operation: ['delete', 'get', 'update'],
 				resource: ['task'],
 			},
 		},
-		required: true,
-		default: '',
-		description:
-			'The identifier of the list, unique in the user\'s mailbox. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 	},
 	{
 		displayName: 'Task ID',
@@ -228,12 +212,7 @@ export const taskFields: INodeProperties[] = [
 		description: 'Whether to get tasks from one list or every Microsoft To Do list',
 	},
 	{
-		displayName: 'List Name or ID',
-		name: 'taskListId',
-		type: 'options',
-		typeOptions: {
-			loadOptionsMethod: 'getTaskLists',
-		},
+		...taskListSelector,
 		displayOptions: {
 			show: {
 				resource: ['task'],
@@ -241,10 +220,6 @@ export const taskFields: INodeProperties[] = [
 				listScope: ['single'],
 			},
 		},
-		required: true,
-		default: '',
-		description:
-			'The identifier of the list, unique in the user\'s mailbox. Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>.',
 	},
 	{
 		displayName: 'Return All',

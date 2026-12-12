@@ -51,6 +51,15 @@ In **Task → Get Many → Filters**:
 
 The filters can be combined and work with both limited and paginated results.
 
+## Use as an AI Agent tool
+
+Add **Microsoft To Do Extended** to the agent's tools and select **Task → Create**
+to let the agent add tasks. On **List Name or ID**, click **Let the model define
+this parameter** (the sparkle button). The agent can pass a list's exact name or
+ID. If several lists have the same name, provide the ID. For an existing tool
+configured with an older version, select **By Name or ID** in the field's mode
+menu before enabling the AI input.
+
 ## Development
 
 ```bash

@@ -1,5 +1,7 @@
 import type { INodeProperties } from 'n8n-workflow';
 
+import { taskListSelector } from './TaskListDescription';
+
 export const linkedResourceOperations: INodeProperties[] = [
 	{
 		displayName: 'Operation',
@@ -47,22 +49,13 @@ export const linkedResourceFields: INodeProperties[] = [
 	/*                       linkedResource:ALL                                   */
 	/* -------------------------------------------------------------------------- */
 	{
-		displayName: 'Task List Name or ID',
-		name: 'taskListId',
-		type: 'options',
-		description:
-			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-		typeOptions: {
-			loadOptionsMethod: 'getTaskLists',
-		},
+		...taskListSelector,
 		displayOptions: {
 			show: {
 				operation: ['create', 'delete', 'get', 'getAll', 'update'],
 				resource: ['linkedResource'],
 			},
 		},
-		required: true,
-		default: '',
 	},
 	{
 		displayName: 'Task ID',

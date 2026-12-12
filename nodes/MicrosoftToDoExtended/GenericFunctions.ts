@@ -6,7 +6,7 @@ import type {
 	ILoadOptionsFunctions,
 	JsonObject,
 } from 'n8n-workflow';
-import { NodeApiError, NodeOperationError } from 'n8n-workflow';
+import { isResourceLocatorValue, NodeApiError, NodeOperationError } from 'n8n-workflow';
 
 const CREDENTIAL_TYPE = 'microsoftToDoExtendedOAuth2Api';
 const DEFAULT_GRAPH_API_BASE_URL = 'https://graph.microsoft.com';
@@ -141,6 +141,56 @@ export async function microsoftApiRequestAllItems(
 	} while (uri !== undefined);
 
 	return returnData;
+}
+
+// Keep support for list IDs saved as strings by earlier versions of the node.
+export async function getTaskListPath(this: IExecuteFunctions, itemIndex: number): Promise<string> {
+	const parameter = this.getNodeParameter('taskListId', itemIndex, '');
+	const locator = isResourceLocatorValue(parameter) ? parameter : undefined;
+	const selection = locator ? locator.value : parameter;
+	if (typeof selection !== 'string' || !selection.trim()) {
+		throw new NodeOperationError(
+			this.getNode(),
+			'Choose a Microsoft To Do list or provide its name or ID',
+			{
+				itemIndex,
+			},
+		);
+	}
+
+	if (!locator) return `/todo/lists/${encodeURIComponent(selection)}`;
+
+	const raw = this.getNodeParameter('taskListId', itemIndex, '', { rawExpressions: true });
+	if (locator.mode === 'list' && isResourceLocatorValue(raw) && raw.value === selection) {
+		return `/todo/lists/${encodeURIComponent(selection)}`;
+	}
+
+	const nameOrId = selection.trim();
+	const lists = await microsoftApiRequestAllItems.call(
+		this,
+		'value',
+		'GET',
+		'/todo/lists',
+		itemIndex,
+	);
+	const byId = lists.find(({ id }) => id === nameOrId);
+	if (byId) return `/todo/lists/${encodeURIComponent(nameOrId)}`;
+
+	const matches = lists.filter(
+		({ id, displayName }) =>
+			typeof id === 'string' &&
+			id !== '' &&
+			typeof displayName === 'string' &&
+			displayName.toLowerCase() === nameOrId.toLowerCase(),
+	);
+	if (matches.length !== 1) {
+		const message = matches.length
+			? `Several Microsoft To Do lists are named "${nameOrId}". Provide the list ID.`
+			: `Microsoft To Do list "${nameOrId}" was not found. Provide an existing list name or ID.`;
+		throw new NodeOperationError(this.getNode(), message, { itemIndex });
+	}
+
+	return `/todo/lists/${encodeURIComponent(matches[0].id as string)}`;
 }
 
 export async function getTasksFromAllLists(
